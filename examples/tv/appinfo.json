@@ -1,0 +1,12 @@
+{
+  "id": "com.oryksa.tvdemo",
+  "version": "1.0.0",
+  "vendor": "ORYKSA",
+  "type": "web",
+  "main": "index.html",
+  "title": "ORYKSA TV demo",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

@@ -1,19 +1,68 @@
 {
   "name": "@oryksa/sdk",
-  "version": "0.1.5",
-  "description": "ORYKSA AI Employees SDK: chat API, knowledge (Brain), webhooks and an in-app chat for web, Node and Electron.",
+  "version": "0.2.0",
+  "description": "ORYKSA AI Employees SDK: chat API, knowledge (Brain), webhooks, an in-app chat for web, Node and Electron, and the TV pieces for Samsung, LG and Hisense TV apps.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
   "types": "src/index.d.ts",
-  "exports": { ".": { "types": "./src/index.d.ts", "import": "./src/index.js" } },
-  "files": ["src", "README.md", "LICENSE"],
-  "engines": { "node": ">=18" },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./tv": {
+      "types": "./src/tv.d.ts",
+      "import": "./src/tv.js"
+    },
+    "./dist/oryksa-tv.js": "./dist/oryksa-tv.js"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "README.pt.md",
+    "README.es.md",
+    "README.fr.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "sideEffects": false,
-  "scripts": { "test": "node test/links.test.js && node test/attach.test.js && node test/ai.test.js && node test/live.test.js", "test:links": "node test/links.test.js", "test:attach": "node test/attach.test.js", "test:ai": "node test/ai.test.js" },
-  "keywords": ["oryksa", "ai", "chatbot", "customer-support", "ai-agent", "whatsapp", "mcp", "sdk"],
+  "scripts": {
+    "test": "node test/links.test.js && node test/attach.test.js && node test/ai.test.js && node test/tv.test.js && node scripts/build-tv.mjs && node test/tv-bundle.test.js && node test/live.test.js",
+    "test:links": "node test/links.test.js",
+    "test:attach": "node test/attach.test.js",
+    "test:ai": "node test/ai.test.js",
+    "build:tv": "node scripts/build-tv.mjs",
+    "test:tv": "node test/tv.test.js && node scripts/build-tv.mjs && node test/tv-bundle.test.js",
+    "prepublishOnly": "node scripts/build-tv.mjs && node test/tv.test.js && node test/tv-bundle.test.js"
+  },
+  "keywords": [
+    "oryksa",
+    "ai",
+    "chatbot",
+    "customer-support",
+    "ai-agent",
+    "whatsapp",
+    "mcp",
+    "sdk",
+    "tv",
+    "smart-tv",
+    "tizen",
+    "webos",
+    "vidaa"
+  ],
   "homepage": "https://developer.oryksa.com",
-  "repository": { "type": "git", "url": "https://github.com/oryksa/oryksa-js" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oryksa/oryksa-js"
+  },
   "author": "Weslley Harakawa (https://github.com/WeslleyHarakawa)",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "8.19.0",
+    "esbuild": "0.28.2"
+  }
 }

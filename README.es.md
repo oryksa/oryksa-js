@@ -98,6 +98,46 @@ if (r.json?.readable) showProducts(r.json.size);
 
 `r.text` trae la respuesta en texto, `r.json` el objeto (con schema) y `r.interactionsSpent` las interacciones usadas. Cuando se agotan las interacciones del plan, la llamada falla con `OryksaError` status 402.
 
+## Apps de TV: `@oryksa/sdk/tv` (Samsung, LG, Hisense) (0.2.0)
+
+Lo que la IA hace en cualquier app de TV, solo con el mando (flechas, OK y Atrás), con letra grande y un foco que se ve desde el sofá. DOM sencillo para los motores web de las TV Samsung (Tizen), LG (webOS) y Hisense (VIDAA), sin otra web view. Los textos, las voces, las reglas y los botones vienen de tu cuenta ORYKSA.
+
+* **Presentadora**: la IA habla en pantalla con una voz nativa en el idioma de quien está mirando, con subtítulos grandes. Las frases que ya dijo vuelven a sonar desde el dispositivo, sin generar una voz nueva, y se cobran otra vez cada vez que las dice.
+* **Panel de asistente**: una conversación con la IA pensada para el mando.
+* **Voz por el móvil**: la mayoría de las TV no da micrófono a las apps. La TV muestra un código QR, el móvil abre la página de ORYKSA y lo que la persona dice llega a tu app como texto.
+* **`client.ai`** para tus tareas, por ejemplo moderar o clasificar.
+
+```html
+<!-- Copy dist/oryksa-tv.js into your TV app: one classic script (global OryksaTV) that runs on TVs from 2018. -->
+<script src="oryksa-tv.js"></script>
+<script>
+  var client = new OryksaTV.OryksaClient({ getToken: tokenFromYourServer, platform: OryksaTV.detectPlatform() });
+  var tv = new OryksaTV.OryksaTv({ client: client, locale: "pt-BR" });
+
+  OryksaTV.mountPresenter(tv); // the presenter over your screen
+  tv.presenter.say("Welcome! I am your host tonight.");
+  tv.presenter.sayGenerated({ instructions: "Announce the next round in one short sentence.", input: "Round 2" });
+  // Subtitles only, no sound (charged at the text price; a spoken line is charged at the voice price).
+  tv.presenter.say("The theme tonight: travel.", { voice: false });
+
+  OryksaTV.openAssistant(tv); // Back closes it and the focus goes back where it was
+  tv.phoneVoice.onText = function (text) { /* what the viewer said on the phone */ };
+</script>
+```
+
+Con un bundler: `import { OryksaTv, mountPresenter, openAssistant } from "@oryksa/sdk/tv";`
+
+* **Sin servidor propio**: `OryksaTV.OryksaTv.publicClient({ chatToken: ..., appId: "el.id.de.tu.app" })` abre una sesión pública con el token público del chat de tu negocio, con la plataforma detectada. Cuando tu negocio limita el chat, debe poner tu app en la lista de apps permitidas. `appId` es un filtro, no una seguridad fuerte (se puede imitar): la seguridad fuerte es que el token venga de tu propio servidor (`POST /v1/sessions`).
+* **Idiomas**: el servidor de ORYKSA elige la voz y los textos para el locale. Hay voces nativas para pt-BR, pt-PT, es-ES, es-419, fr-FR, de-DE, en-US y en-GB, y los demás idiomas usan la voz de inglés de EE. UU.
+* **Interacciones**: cada frase de la presentadora se cobra según la tabla de costes de interacción de ORYKSA cada vez que la dice o la muestra (por cada trozo de hasta 600 caracteres), también la frase repetida y la frase solo con subtítulos: la frase con voz al precio de voz y la frase solo con subtítulos al precio de texto. El número exacto viene en la cabecera `X-ORYKSA-Interactions-Spent`, y una frase que el servidor no contó no aparece. Cada texto oído en el móvil, cada respuesta del chat y cada respuesta de `client.ai` también se cobran.
+* **Mientras habla**, OK y Atrás en el mando la callan (`mountPresenter(tv, { remoteSkips: false })` lo desactiva). Usa `tv.presenter.onStart` y `onEnd` para bajar tu música o tu vídeo.
+* **Teclas del mando**: Samsung envía Atrás como 10009 (sin registro). LG solo envía Atrás como 461 cuando tu `appinfo.json` tiene `"disableBackHistoryAPI": true`. Hisense no publica sus códigos de teclas: Atrás se trata como Backspace o Escape. En tus propias pantallas usa `OryksaTV.arrowOf(e)`, `isOkKey(e)`, `isBackKey(e)` y `moveFocus(contenedor, dirección)`.
+* **Micrófono de la TV**: `OryksaTV.tvMicAvailable()` dice si el dispositivo tiene una entrada de audio. El SDK nunca pide el permiso.
+* **TV antiguas**: `dist/oryksa-tv.js` es ES2015 y no usa ninguna API más nueva que Chromium 53 (LG, 2018) y Chromium 56 (Samsung, 2018).
+* **Empaquetar**: `examples/tv/` tiene un `appinfo.json` para webOS (`ares-package`) y un `config.xml` para Tizen, con acceso a `api.oryksa.com`.
+
+Para pruebas y demos, `new OryksaTv({ backend: new OryksaTvFakeBackend() })` lo ejecuta todo sin el servidor. Es simulado, así que no prueba nada sobre tu cuenta ORYKSA.
+
 ## Colores y tema
 
 `mountChat` acepta tres colores como texto CSS: `accent` (botones, burbujas del visitante, enlaces), `ink` (texto principal) y `soft` (burbujas de la IA). Los que falten mantienen el valor por defecto (`#5B57E0`, `#161B3D` y `#EEEBFB`). `position` (`"left"` o `"right"`) elige el lado de la pantalla.

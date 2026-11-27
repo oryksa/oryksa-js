@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- **ORYKSA for TV apps: `@oryksa/sdk/tv`** (Samsung Tizen, LG webOS, Hisense VIDAA and other TV web engines), and `dist/oryksa-tv.js`: one classic script (global `OryksaTV`), ES2015, with no API newer than Chromium 53 (LG, 2018) and Chromium 56 (Samsung, 2018). Only what the AI does for every TV app, driven only by the remote (arrows, OK, Back), in plain DOM:
+  - `OryksaTv` with `presenter` and `phoneVoice`; `mountPresenter(tv)`: the AI speaks with the server's voice for the locale (never in the code) and big subtitles. Every line is charged by the ORYKSA interaction cost table each time she says it or shows it (per piece of up to 600 characters), a repeated line too: a spoken line at the voice price, a subtitles-only line at the text price. The exact number comes in the `X-ORYKSA-Interactions-Spent` header, and the line appears only once the server has counted it; a line not counted (no interactions left, no network) is not shown. Lines already said are kept on the device (IndexedDB, or memory) and sent with `cached: true` and their `voice_rev`, so the server charges them without making the voice again. With no voice for the locale she shows the subtitles only, never a robot voice. `say(text, { voice: false })` shows the subtitles only, at reading speed, with no sound, and is charged at the text price. OK and Back stop her. Server route: `POST /v1/client/tts` with `locale` and `purpose: "presenter"`.
+  - `openAssistant(tv)`: a conversation with the AI for the remote. Questions, buttons, texts and rules come from `GET /v1/client/agent?locale=` (block `tv`). Typing uses the TV keyboard, and only the Send button sends.
+  - `OryksaPhoneVoice` and `mountPairingCard(tv, element)`: the phone as the microphone (QR and code; `POST /v1/client/tv/pair`, long-poll of `.../events`, `DELETE`).
+  - The remote: `isBackKey` (Samsung 10009, LG 461, Escape; Backspace outside a text field), `isOkKey`, `arrowOf`, `moveFocus` (spatial navigation), `detectPlatform()` (`tizen`, `webos`, `vidaa`, `web`), `tvMicAvailable()`.
+  - `OryksaTvFakeBackend`: a simulated backend for tests and demos. `examples/tv/`: the demo, with an `appinfo.json` for webOS and a `config.xml` for Tizen.
+- **`OryksaClient`**: `platform` (sent as `platform` with the chat and AI requests, when given), `OryksaClient.public({ chatToken, ... , platform, appId })` (a public session from the business's public chat token), `request()` and `requestAudio()`, and `send(text, { lang, voice, appContext })`. Without them nothing changes for web apps.
+- The client no longer needs `globalThis` (older TV engines lack it).
+- Tests: `test/tv.test.js` (the charging contract through the real client with the HTTP simulated) and `test/tv-bundle.test.js` (the bundle parses as ES2016 and runs on a context without the APIs those TVs lack). `npm run test:tv`.
+- Proven in a desktop Chromium (not on a TV): the simulated demo with the remote keys, and a subtitles-only line against the real server. Not proven on a Samsung, LG or Hisense TV, nor in their emulators or simulators.
+
 ## 0.1.5
 
 - **Attach a photo or a document in the chat.** `mountChat` has an attach button (photo library, camera, document); photos are made smaller (up to 2 MB), documents up to 8 MB (PDF, Word, text, CSV). `attachments: false` hides it. `client.send(text, { image })` / `{ file }`. Offline tests: `test/attach.test.js`.

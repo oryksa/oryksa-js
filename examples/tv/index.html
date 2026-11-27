@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>ORYKSA for TV demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0b1a; color: #fff; font-family: Roboto, "Noto Sans", Arial, sans-serif; overflow: hidden; }
+  main { padding: 6vh 5vw; }
+  h1 { font-size: 4.6vh; margin: 0 0 2vh; }
+  .muted { color: #b9b2d6; font-size: 2.8vh; margin: .6vh 0; }
+  .sim[hidden] { display: none; }
+  .sim { display: inline-block; background: #b45309; font-weight: 700; font-size: 2.4vh; padding: .8vh 2vh; margin: 1vh 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 2.2vh; margin-top: 4vh; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ORYKSA for TV demo</h1>
+  <div id="sim" class="sim" hidden>Simulated: nothing here proves the ORYKSA server</div>
+  <div id="lang" class="muted"></div>
+  <div id="mic" class="muted"></div>
+  <div id="phone" class="muted"></div>
+  <div class="row" id="buttons"></div>
+</main>
+<!-- The ORYKSA TV pieces: one classic script, global OryksaTV (copy dist/oryksa-tv.js into your app). -->
+<script src="oryksa-tv.js"></script>
+<!-- Only for the proof: a test token may be given by config.js (never in the app's code or repository). -->
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

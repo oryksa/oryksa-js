@@ -1,3 +1,5 @@
 .testkey
 node_modules/
 test/ui.test.mjs
+dist/
+*.tgz

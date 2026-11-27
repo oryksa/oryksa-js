@@ -6,7 +6,7 @@
  */
 
 const DEFAULT_BASE = "https://api.oryksa.com/v1";
-export const VERSION = "0.1.5";
+export const VERSION = "0.2.0";
 
 export class OryksaError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -18,20 +18,28 @@ export class OryksaError extends Error {
   }
 }
 
+/** The global object, also on engines without globalThis (TVs from 2018: Chromium 53/56). */
+function globalScope() {
+  if (typeof globalThis !== "undefined") return globalThis;
+  if (typeof self !== "undefined") return self;
+  if (typeof window !== "undefined") return window;
+  return {};
+}
+
 async function request(base, token, method, path, body, fetchImpl, timeoutMs) {
-  const f = fetchImpl || globalThis.fetch;
+  const f = fetchImpl || globalScope().fetch;
   if (!f) throw new Error("fetch is not available: pass { fetch } in the options (Node < 18).");
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  // Built by hand, not with an object spread: compiled for the TVs, a spread needs Object.getOwnPropertyDescriptors,
+  // which Chromium 53 (LG webOS 4.x, 2018) does not have.
+  const headers = { Authorization: "Bearer " + token, "X-ORYKSA-SDK": "js/" + VERSION };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   let res;
   try {
     res = await f(base + path, {
       method,
-      headers: {
-        Authorization: "Bearer " + token,
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        "X-ORYKSA-SDK": "js/" + VERSION,
-      },
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: ctrl ? ctrl.signal : undefined,
     });
@@ -46,6 +54,60 @@ async function request(base, token, method, path, body, fetchImpl, timeoutMs) {
     throw new OryksaError(res.status, code || "http_" + res.status, message || "Request failed with HTTP " + res.status, extra);
   }
   return data;
+}
+
+/** The OryksaError of a failed response (JSON body { error: { code, message } }). */
+async function failOf(res) {
+  let data = null;
+  try { data = await res.json(); } catch (_) { data = null; }
+  const e = (data && data.error) || {};
+  const { code, message, ...extra } = e;
+  return new OryksaError(res.status, code || "http_" + res.status, message || "Request failed with HTTP " + res.status, extra);
+}
+
+/**
+ * POST with a JSON body that answers audio (or nothing): resolves { status, bytes, header(name) }.
+ * 204 gives empty bytes. Errors (4xx/5xx) throw OryksaError; a network failure throws OryksaError(0, "network_error").
+ */
+async function requestAudio(base, token, path, body, fetchImpl, timeoutMs) {
+  const f = fetchImpl || globalScope().fetch;
+  if (!f) throw new Error("fetch is not available: pass { fetch } in the options (Node < 18).");
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let res;
+  try {
+    res = await f(base + path, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-ORYKSA-SDK": "js/" + VERSION },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+  } catch (e) {
+    throw new OryksaError(0, "network_error", "Could not reach ORYKSA: " + ((e && e.message) || e));
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (res.status >= 400) throw await failOf(res);
+  const buf = res.status === 204 ? null : await res.arrayBuffer();
+  return {
+    status: res.status,
+    bytes: buf ? new Uint8Array(buf) : new Uint8Array(0),
+    header: (name) => (res.headers && res.headers.get ? res.headers.get(name) : null),
+  };
+}
+
+/** 24 random hex characters (a conversation id). */
+function randomId() {
+  const g = globalScope();
+  const out = [];
+  if (g.crypto && g.crypto.getRandomValues) {
+    const b = new Uint8Array(12);
+    g.crypto.getRandomValues(b);
+    for (let i = 0; i < b.length; i++) out.push((b[i] < 16 ? "0" : "") + b[i].toString(16));
+    return out.join("");
+  }
+  for (let i = 0; i < 24; i++) out.push("0123456789abcdef"[Math.floor(Math.random() * 16)]);
+  return out.join("");
 }
 
 /**
@@ -180,7 +242,11 @@ export async function verifyWebhook(rawBody, signatureHeader, secret, { toleranc
  * created by YOUR server with Oryksa.createSession(). Pass getToken() to refresh it.
  */
 export class OryksaClient {
-  constructor({ token, getToken, baseUrl, fetch, timeoutMs } = {}) {
+  /**
+   * opts.platform: the device the app runs on, sent as `platform` with the chat and AI requests (for example
+   * "webos", "tizen", "vidaa"), so the business's reports say where the customer was. Without it nothing changes.
+   */
+  constructor({ token, getToken, baseUrl, fetch, timeoutMs, platform } = {}) {
     if (!token && !getToken) throw new Error("OryksaClient needs { token } or { getToken }.");
     if (token && String(token).startsWith("oryk_live_")) throw new Error("Never use the secret API key in an app. Use a session token (oryk_cs_...).");
     this._token = token || null;
@@ -189,6 +255,57 @@ export class OryksaClient {
     this._fetch = fetch;
     this._timeout = timeoutMs || 60000;
     this._previews = new Map();
+    this.platform = platform ? String(platform) : "";
+  }
+
+  /**
+   * A client on the PUBLIC chat token of the business (the token of its website chat), for apps without a server
+   * of their own, such as TV apps. It opens a public session (`POST /v1/public/sessions`) and opens a new one when it
+   * expires. opts: { chatToken, conversationId?, customerName?, platform?, appId?, baseUrl?, fetch?, timeoutMs? }.
+   * appId (your app's package or bundle id) is sent as `app_id`: when the business limits its chat, it lists your app
+   * in its allowed apps. It is a filter, not strong protection; the strong one is a token from your own server.
+   */
+  static public({ chatToken, conversationId, customerName, platform, appId, baseUrl, fetch, timeoutMs } = {}) {
+    if (!chatToken) throw new Error("OryksaClient.public needs { chatToken }: the public chat token of the business.");
+    const base = (baseUrl || DEFAULT_BASE).replace(/\/$/, "");
+    const conv = conversationId || randomId();
+    const getToken = async () => {
+      const f = fetch || globalScope().fetch;
+      const body = { widget_token: chatToken, conversation_id: conv };
+      if (customerName) body.customer_name = customerName;
+      if (platform) body.platform = platform;
+      if (appId) body.app_id = appId;
+      let res;
+      try {
+        res = await f(base + "/public/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      } catch (e) {
+        throw new OryksaError(0, "network_error", "Could not reach ORYKSA: " + ((e && e.message) || e));
+      }
+      let j = null;
+      try { j = await res.json(); } catch (_) { j = null; }
+      const t = j && j.client_token;
+      if (res.status !== 201 || typeof t !== "string" || !t) {
+        const e = (j && j.error) || {};
+        throw new OryksaError(res.status, e.code || "public_session_failed", e.message || "Could not open the chat.");
+      }
+      return t;
+    };
+    return new OryksaClient({ getToken, baseUrl: base, fetch, timeoutMs, platform });
+  }
+
+  /** Any JSON endpoint of the client API (the TV pieces use it), with the session token refreshed when it expires. */
+  request(method, path, body) { return this._req(method, path, body); }
+
+  /** A POST that answers audio: { status, bytes, header(name) }, with the session token refreshed when it expires. */
+  async requestAudio(path, body) {
+    try {
+      return await requestAudio(this._base, await this._tok(false), path, body, this._fetch, this._timeout);
+    } catch (e) {
+      if (e instanceof OryksaError && (e.code === "session_expired" || e.status === 401) && this._getToken) {
+        return requestAudio(this._base, await this._tok(true), path, body, this._fetch, this._timeout);
+      }
+      throw e;
+    }
   }
 
   async _tok(force) {
@@ -212,7 +329,7 @@ export class OryksaClient {
    * Sends a message. opts.image: a photo from the customer ({ base64, mime }, up to 2 MB), the AI looks at it.
    * opts.file: a document ({ base64, name, mime }: PDF, Word, text, CSV, up to 8 MB), the AI reads it.
    */
-  send(message, opts) { return this._req("POST", "/client/chat", chatBody(message, opts)); }
+  send(message, opts) { return this._req("POST", "/client/chat", chatBody(message, opts, this.platform)); }
   messages() { return this._req("GET", "/client/messages"); }
 
   /**
@@ -223,7 +340,9 @@ export class OryksaClient {
    * Resolves { text, json, interactionsSpent, interactionsRemaining }.
    */
   async ai(opts) {
-    return aiResult(await this._req("POST", "/client/ai", aiBody(opts)));
+    const body = aiBody(opts);
+    if (this.platform) body.platform = this.platform;
+    return aiResult(await this._req("POST", "/client/ai", body));
   }
 
   /**
@@ -276,9 +395,15 @@ export function aiResult(d) {
 }
 
 /** The JSON of POST /v1/client/chat. */
-function chatBody(message, opts) {
+function chatBody(message, opts, platform) {
   const o = opts || {};
   const body = { message };
+  if (platform) body.platform = platform;
+  // The language of the app screen (en, pt, br, es...), a reply to be heard (with a short spoken version) and the
+  // screen the customer is on.
+  if (o.lang) body.lang = String(o.lang);
+  if (o.voice) body.voice = true;
+  if (o.appContext && typeof o.appContext === "object") body.app_context = o.appContext;
   if (o.image && o.image.base64) { body.image_base64 = o.image.base64; body.image_mime = o.image.mime || "image/jpeg"; }
   if (o.file && typeof o.file.base64 === "string") {
     body.file_base64 = o.file.base64; body.file_name = o.file.name || "file"; body.file_mime = o.file.mime || "application/octet-stream";

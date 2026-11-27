@@ -125,10 +125,26 @@ export declare function aiBody(opts: AiOptions): Record<string, unknown>;
 export declare function aiResult(d: unknown): AiResult;
 
 export declare class OryksaClient {
-  constructor(opts: { token?: string; getToken?: () => Promise<string>; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number });
+  /** platform: the device the app runs on, sent as `platform` with the chat and AI requests (for example "webos"). */
+  constructor(opts: { token?: string; getToken?: () => Promise<string>; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number; platform?: string });
+  /** The device sent as `platform` ("" when not given). */
+  readonly platform: string;
+  /**
+   * A client on the PUBLIC chat token of the business, for apps without a server of their own (TV apps). appId (your
+   * app's id) is sent as `app_id`: a filter, not strong protection; the strong one is a token from your own server.
+   */
+  static public(opts: { chatToken: string; conversationId?: string; customerName?: string; platform?: string; appId?: string; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number }): OryksaClient;
+  /** Any JSON endpoint of the client API, with the session token refreshed when it expires. */
+  request(method: string, path: string, body?: unknown): Promise<any>;
+  /** A POST that answers audio: the bytes (empty for 204) and the response headers. */
+  requestAudio(path: string, body: unknown): Promise<{ status: number; bytes: Uint8Array; header(name: string): string | null }>;
   agent(): Promise<AgentInfo>;
-  /** image: sent as image_base64 / image_mime; file: sent as file_base64 / file_name / file_mime. */
-  send(message: string, opts?: { image?: ChatImage; file?: ChatFile }): Promise<ChatReply>;
+  /**
+   * image: sent as image_base64 / image_mime; file: sent as file_base64 / file_name / file_mime. lang: the language of
+   * the app screen (en, pt, br, es...); voice: the reply will be heard (it also carries a short `speech`);
+   * appContext: the screen the customer is on.
+   */
+  send(message: string, opts?: { image?: ChatImage; file?: ChatFile; lang?: string; voice?: boolean; appContext?: Record<string, unknown> }): Promise<ChatReply>;
   messages(): Promise<{ id: string; messages: Message[] }>;
   /** Title and picture of a link the AI gave (only the pages of the business's own site); null when it cannot be read, never throws. */
   linkPreview(url: string): Promise<LinkPreview | null>;
