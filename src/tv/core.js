@@ -132,6 +132,9 @@ export class OryksaTvHtmlAudioPlayer {
       this._el = document.createElement("audio");
       this._el.preload = "auto";
       this._el.setAttribute("data-oryksa-tv", "voice");
+      // In the page but hidden: one element for the whole app, easy to find when debugging on a TV.
+      this._el.style.display = "none";
+      (document.body || document.documentElement).appendChild(this._el);
     }
     return this._el;
   }
@@ -193,7 +196,11 @@ export class OryksaTvHtmlAudioPlayer {
   dispose() {
     this.stop();
     this._release();
-    if (this._el) { this._el.removeAttribute("src"); this._el = null; }
+    if (this._el) {
+      this._el.removeAttribute("src");
+      if (this._el.parentNode) this._el.parentNode.removeChild(this._el);
+      this._el = null;
+    }
   }
 }
 

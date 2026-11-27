@@ -19,11 +19,24 @@
 
   function log(m) { console.log("ORYKSA_TV_DEMO " + m); }
 
+  // ?simvoice=1: the simulated backend speaks with a test tone (sim-voice.mp3), to see the <audio> player work
+  // without the server. It is not a voice of ORYKSA.
+  var simVoice = null;
+  if (params.simvoice && !window.ORYKSA_TV_SESSION_TOKEN && !window.ORYKSA_TV_CHAT_TOKEN) {
+    var x = new XMLHttpRequest();
+    x.open("GET", "sim-voice.mp3", false);
+    x.overrideMimeType("text/plain; charset=x-user-defined");
+    x.send();
+    var raw = x.responseText;
+    simVoice = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) simVoice[i] = raw.charCodeAt(i) & 0xff;
+  }
+
   var backend = session
     ? new T.OryksaTvClientBackend(new T.OryksaClient({ token: session, platform: platform }))
     : token
       ? new T.OryksaTvClientBackend(T.OryksaTv.publicClient({ chatToken: token, platform: platform, appId: "com.oryksa.tvdemo" }))
-      : new T.OryksaTvFakeBackend({ platform: platform });
+      : new T.OryksaTvFakeBackend({ platform: platform, voice: params.simvoice ? function () { return simVoice; } : null });
 
   // Writes what the server answered for each presenter line, for the proof. Never the token.
   var speak = backend.speak.bind(backend);

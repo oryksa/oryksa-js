@@ -11,7 +11,7 @@
 - **`OryksaClient`**: `platform` (sent as `platform` with the chat and AI requests, when given), `OryksaClient.public({ chatToken, ... , platform, appId })` (a public session from the business's public chat token), `request()` and `requestAudio()`, and `send(text, { lang, voice, appContext })`. Without them nothing changes for web apps.
 - The client no longer needs `globalThis` (older TV engines lack it).
 - Tests: `test/tv.test.js` (the charging contract through the real client with the HTTP simulated) and `test/tv-bundle.test.js` (the bundle parses as ES2016 and runs on a context without the APIs those TVs lack). `npm run test:tv`.
-- Proven in a desktop Chromium (not on a TV): the simulated demo with the remote keys, and a subtitles-only line against the real server. Not proven on a Samsung, LG or Hisense TV, nor in their emulators or simulators.
+- Proven in a desktop Chromium (not on a TV): the simulated demo with the remote keys (OK, arrows, Back 10009 and 461), the `<audio>` player with a test tone, and, against the real server, a public session opened by the browser and a subtitles-only line charged and shown. Not proven on a Samsung, LG or Hisense TV, nor in their emulators or simulators.
 
 ## 0.1.5
 
