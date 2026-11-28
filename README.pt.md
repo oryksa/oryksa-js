@@ -80,7 +80,7 @@ O chat do `mountChat` tem um botão de anexar: foto da galeria, câmara (telemó
 
 ## As tuas funções de IA: `ai` (0.1.5)
 
-Põe a IA a fazer o que a tua app ou site precisa (ler uma foto, extrair dados, classificar, traduzir, escrever) e paga com interações ORYKSA: 1 por resposta. O teu prompt e o teu JSON Schema ficam no teu código; basta o token de sessão (nunca leves a chave secreta). Não cria conversa na tua caixa.
+Põe a IA a fazer o que a tua app ou site precisa (ler uma foto, extrair dados, classificar, traduzir, escrever) e paga com interações ORYKSA, cobradas pela tabela de custos de interação da ORYKSA: hoje 1 por resposta em texto e mais 3 por cada foto ou documento lido; o trabalho pesado soma 1 a cada 20 mil tokens. O teu prompt e o teu JSON Schema ficam no teu código; basta o token de sessão (nunca leves a chave secreta). Não cria conversa na tua caixa.
 
 ```js
 const r = await client.ai({

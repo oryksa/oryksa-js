@@ -333,7 +333,8 @@ export class OryksaClient {
   messages() { return this._req("GET", "/client/messages"); }
 
   /**
-   * An AI task of your own app, counted as ORYKSA interactions (1 per answer): read a photo, extract data,
+   * An AI task of your own app, charged by the ORYKSA interaction cost table (today 1 per text answer plus 3 for each photo
+   * or document read; heavy work adds 1 for every 20 thousand tokens): read a photo, extract data,
    * classify, translate, write. It never creates a conversation in the business's inbox and never acts on the
    * account. Your prompt (instructions) and your JSON Schema (schema) live in your app.
    * opts: { instructions?, input?, images?: [{ base64, mime? }] (up to 4, about 1.5 MB each), schema?, maxTokens?, temperature? }

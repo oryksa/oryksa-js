@@ -80,7 +80,7 @@ The chat of `mountChat` has an attach button: a photo from the library, the came
 
 ## Your own AI features: `ai` (0.1.5)
 
-Have the AI do what your app or site needs (read a photo, extract data, classify, translate, write) and pay with ORYKSA interactions: 1 per answer. Your prompt and your JSON Schema live in your code; the session token is enough (never ship the secret key). It does not create a conversation in your inbox.
+Have the AI do what your app or site needs (read a photo, extract data, classify, translate, write) and pay with ORYKSA interactions, charged by the ORYKSA interaction cost table: today 1 per text answer plus 3 for each photo or document read; heavy work adds 1 for every 20 thousand tokens. Your prompt and your JSON Schema live in your code; the session token is enough (never ship the secret key). It does not create a conversation in your inbox.
 
 ```js
 const r = await client.ai({

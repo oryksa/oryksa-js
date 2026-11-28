@@ -148,7 +148,10 @@ export declare class OryksaClient {
   messages(): Promise<{ id: string; messages: Message[] }>;
   /** Title and picture of a link the AI gave (only the pages of the business's own site); null when it cannot be read, never throws. */
   linkPreview(url: string): Promise<LinkPreview | null>;
-  /** An AI task of your own app, counted as ORYKSA interactions (1 per answer). Never creates a conversation. */
+  /**
+   * An AI task of your own app, charged by the ORYKSA interaction cost table: today 1 per text answer plus 3 for each
+   * photo or document read; heavy work adds 1 for every 20 thousand tokens. Never creates a conversation.
+   */
   ai(opts: AiOptions): Promise<AiResult>;
 }
 

@@ -80,7 +80,7 @@ Le chat de `mountChat` a un bouton pour joindre : photo de la galerie, appareil 
 
 ## Vos propres fonctions d'IA : `ai` (0.1.5)
 
-Faites faire à l'IA ce dont votre app ou site a besoin (lire une photo, extraire des données, classer, traduire, rédiger) et payez en interactions ORYKSA : 1 par réponse. Votre prompt et votre JSON Schema restent dans votre code ; le jeton de session suffit (n'embarquez jamais la clé secrète). Aucune conversation n'est créée dans votre boîte.
+Faites faire à l'IA ce dont votre app ou site a besoin (lire une photo, extraire des données, classer, traduire, rédiger) et payez en interactions ORYKSA, facturées selon la grille des coûts d'interaction ORYKSA : aujourd'hui 1 par réponse en texte et 3 de plus pour chaque photo ou document lu ; le travail lourd ajoute 1 tous les 20 000 tokens. Votre prompt et votre JSON Schema restent dans votre code ; le jeton de session suffit (n'embarquez jamais la clé secrète). Aucune conversation n'est créée dans votre boîte.
 
 ```js
 const r = await client.ai({
