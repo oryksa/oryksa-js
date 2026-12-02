@@ -98,7 +98,7 @@ if (r.json?.readable) showProducts(r.json.size);
 
 `r.text` trae la respuesta en texto, `r.json` el objeto (con schema) y `r.interactionsSpent` las interacciones usadas. Cuando se agotan las interacciones del plan, la llamada falla con `OryksaError` status 402.
 
-## Apps de TV: `@oryksa/sdk/tv` (Samsung, LG, Hisense) (0.2.0)
+## Apps de TV: `@oryksa/sdk/tv` (Samsung, LG, Hisense) (0.2.1)
 
 Lo que la IA hace en cualquier app de TV, solo con el mando (flechas, OK y Atrás), con letra grande y un foco que se ve desde el sofá. DOM sencillo para los motores web de las TV Samsung (Tizen), LG (webOS) y Hisense (VIDAA), sin otra web view. Los textos, las voces, las reglas y los botones vienen de tu cuenta ORYKSA.
 

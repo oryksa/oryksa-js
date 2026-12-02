@@ -1,11 +1,18 @@
 {
   "name": "@oryksa/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "ORYKSA AI Employees SDK: chat API, knowledge (Brain), webhooks, an in-app chat for web, Node and Electron, and the TV pieces for Samsung, LG and Hisense TV apps.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
   "types": "src/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "tv": [
+        "src/tv.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
@@ -31,7 +38,7 @@
   },
   "sideEffects": false,
   "scripts": {
-    "test": "node test/links.test.js && node test/attach.test.js && node test/ai.test.js && node test/tv.test.js && node scripts/build-tv.mjs && node test/tv-bundle.test.js && node test/live.test.js",
+    "test": "node test/types.test.js && node test/links.test.js && node test/attach.test.js && node test/ai.test.js && node test/tv.test.js && node scripts/build-tv.mjs && node test/tv-bundle.test.js && node test/live.test.js",
     "test:links": "node test/links.test.js",
     "test:attach": "node test/attach.test.js",
     "test:ai": "node test/ai.test.js",

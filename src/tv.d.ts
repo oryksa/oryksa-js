@@ -1,7 +1,7 @@
 // Types of @oryksa/sdk/tv: ORYKSA for TV apps (Samsung Tizen, LG webOS, Hisense VIDAA and other TV web engines).
-import { OryksaClient, OryksaError, AiOptions, AiResult } from "./index";
+import { OryksaClient, OryksaError, AiOptions, AiResult } from "./index.js";
 
-export { OryksaClient, OryksaError, VERSION } from "./index";
+export { OryksaClient, OryksaError, VERSION } from "./index.js";
 
 /** Values sent as `platform`. */
 export declare const OryksaTvPlatform: {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- **The TV types work in every TypeScript project**: `src/tv.d.ts` imported `./index` without the `.js` extension, so a project with `"moduleResolution": "node16"` or `"nodenext"` failed with TS2835 (`"bundler"` worked). Fixed, with an offline test (`test/types.test.js`) that every relative import of the type files has its `.js`.
+- **`@oryksa/sdk/tv` types with `"moduleResolution": "node10"`** (the old `"node"`, which does not read `exports`): `typesVersions` now maps `tv` to `src/tv.d.ts` (it gave TS2307). Checked by the same test. A clean project with TypeScript 5.6.3 type-checks with `node16`, `nodenext`, `bundler` and `node10`.
+- 0.2.0 was tagged on GitHub but not published to npm: the first npm version with `@oryksa/sdk/tv` is 0.2.1.
+
 ## 0.2.0
 
 - **ORYKSA for TV apps: `@oryksa/sdk/tv`** (Samsung Tizen, LG webOS, Hisense VIDAA and other TV web engines), and `dist/oryksa-tv.js`: one classic script (global `OryksaTV`), ES2015, with no API newer than Chromium 53 (LG, 2018) and Chromium 56 (Samsung, 2018). Only what the AI does for every TV app, driven only by the remote (arrows, OK, Back), in plain DOM:
